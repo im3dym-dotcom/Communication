@@ -72,6 +72,38 @@ npm run build
 npm run start
 ```
 
+## 배포 (Railway / Render)
+
+이 앱은 `server.ts` 커스텀 서버(Socket.IO 실시간 채팅)와 SQLite 파일 DB를 사용하므로, 상시 실행되는 Node 프로세스와 영속 디스크(persistent volume)를 지원하는 호스팅이 필요합니다. **Vercel 같은 서버리스 호스팅에는 배포할 수 없습니다** (파일시스템이 읽기 전용/임시라 SQLite 쓰기가 실패하고, 커스텀 소켓 서버도 실행되지 않습니다).
+
+공통적으로 필요한 환경 변수:
+
+| 변수 | 설명 |
+| --- | --- |
+| `DATABASE_URL` | 영속 볼륨 안의 SQLite 파일 경로, 예: `file:/data/dev.db` |
+| `AUTH_SECRET` | `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` 로 생성한 랜덤 문자열 |
+
+Build/Start 명령은 두 플랫폼 모두 아래와 동일하게 사용합니다 (package.json에 이미 정의됨).
+
+- Build: `npm install && npm run build` (`postinstall`에서 `prisma generate` 자동 실행)
+- Start: `npm run start` (서버 기동 전 `prisma migrate deploy`로 마이그레이션 자동 적용)
+
+### Railway
+
+1. [railway.app](https://railway.app)에서 GitHub 저장소(`im3dym-dotcom/communication`, `claude/employee-communication-platform-v1h8ij` 브랜치)를 연결해 새 프로젝트를 만듭니다.
+2. 서비스에 **Volume**을 추가하고 마운트 경로를 `/data`로 지정합니다.
+3. **Variables** 탭에서 `DATABASE_URL=file:/data/dev.db`, `AUTH_SECRET=<생성한 값>`을 추가합니다.
+4. Railway가 Nixpacks로 자동 빌드/배포합니다. 배포가 끝나면 **Settings → Networking**에서 퍼블릭 도메인을 생성하면 그 주소로 접속할 수 있습니다.
+5. (선택) 샘플 데이터가 필요하면 Railway 대시보드의 서비스 Shell에서 `npm run prisma:seed`를 한 번 실행합니다.
+
+### Render
+
+1. [render.com](https://render.com)에서 **New → Web Service**로 같은 저장소를 연결합니다.
+2. Build Command: `npm install && npm run build`, Start Command: `npm run start`로 설정합니다.
+3. **Disks**에서 영속 디스크를 추가하고 마운트 경로를 `/data`로 지정합니다.
+4. **Environment**에 `DATABASE_URL=file:/data/dev.db`, `AUTH_SECRET=<생성한 값>`을 추가합니다.
+5. 배포가 완료되면 Render가 발급하는 `https://<서비스명>.onrender.com` 주소로 접속할 수 있습니다.
+
 ## 프로젝트 구조
 
 ```
